@@ -7,6 +7,16 @@ from datetime import datetime
 from html.parser import HTMLParser
 from database import insert_interactions_batch, get_total_interactions_count
 
+
+# Import safety limits. These are intentionally conservative to prevent
+# oversized exports and ZIP bombs from exhausting memory or disk resources.
+MAX_IMPORT_FILE_BYTES = 25 * 1024 * 1024
+MAX_ZIP_ENTRIES = 200
+MAX_ZIP_ENTRY_BYTES = 10 * 1024 * 1024
+MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_PARSED_TURNS = 10000
+MAX_DIRECTORY_FILES = 500
+
 class SimpleHTMLTextExtractor(HTMLParser):
     """Extracts text content and conversation structure from HTML exports."""
     def __init__(self):
@@ -237,6 +247,14 @@ def import_gemini_file(file_path: str) -> dict:
     """
     if not os.path.exists(file_path):
         return {"success": False, "imported": 0, "total_parsed": 0, "message": f"File not found: {file_path}"}
+    if not os.path.isfile(file_path):
+        return {"success": False, "imported": 0, "total_parsed": 0, "message": "The import path must be a file."}
+    try:
+        file_size = os.path.getsize(file_path)
+    except OSError as e:
+        return {"success": False, "imported": 0, "total_parsed": 0, "message": f"Could not inspect import file: {e}"}
+    if file_size > MAX_IMPORT_FILE_BYTES:
+        return {"success": False, "imported": 0, "total_parsed": 0, "message": f"Import file exceeds the {MAX_IMPORT_FILE_BYTES // (1024 * 1024)} MB size limit."}
 
     parsed_turns = []
     ext = os.path.splitext(file_path)[1].lower()
@@ -245,6 +263,14 @@ def import_gemini_file(file_path: str) -> dict:
         # 1. ZIP File (Google Takeout Archive)
         if ext == ".zip":
             with zipfile.ZipFile(file_path, "r") as z:
+                entries = [info for info in z.infolist() if not info.is_dir()]
+                if len(entries) > MAX_ZIP_ENTRIES:
+                    return {"success": False, "imported": 0, "total_parsed": 0, "message": f"ZIP archive contains too many files (limit: {MAX_ZIP_ENTRIES})."}
+                total_uncompressed = sum(info.file_size for info in entries)
+                if total_uncompressed > MAX_ZIP_TOTAL_BYTES:
+                    return {"success": False, "imported": 0, "total_parsed": 0, "message": "ZIP archive exceeds the total uncompressed size limit."}
+                if any(info.file_size > MAX_ZIP_ENTRY_BYTES for info in entries):
+                    return {"success": False, "imported": 0, "total_parsed": 0, "message": "A file inside the ZIP archive exceeds the per-entry size limit."}
                 for file_info in z.infolist():
                     fname = file_info.filename.lower()
                     if file_info.is_dir() or fname.startswith("__macosx"):
@@ -309,6 +335,8 @@ def import_gemini_file(file_path: str) -> dict:
         return {"success": False, "imported": 0, "total_parsed": 0, "message": f"Error parsing export file: {e}"}
 
     total_parsed = len(parsed_turns)
+    if total_parsed > MAX_PARSED_TURNS:
+        return {"success": False, "imported": 0, "total_parsed": total_parsed, "message": f"Import contains too many conversation turns (limit: {MAX_PARSED_TURNS})."}
     if total_parsed == 0:
         return {
             "success": False,
@@ -351,17 +379,26 @@ def import_gemini_path(path: str) -> dict:
     files_processed = 0
 
     valid_exts = {".json", ".csv", ".html", ".htm", ".txt", ".md", ".zip"}
+    candidate_files = []
     for root, _, files in os.walk(path):
-        for f in files:
-            ext = os.path.splitext(f)[1].lower()
-            if ext in valid_exts:
-                fpath = os.path.join(root, f)
+        for filename in files:
+            if os.path.splitext(filename)[1].lower() in valid_exts:
+                candidate_files.append(os.path.join(root, filename))
+                if len(candidate_files) > MAX_DIRECTORY_FILES:
+                    return {
+                        "success": False,
+                        "imported": 0,
+                        "total_parsed": 0,
+                        "message": f"Import folder contains too many supported files (limit: {MAX_DIRECTORY_FILES})."
+                    }
+
+    for fpath in candidate_files:
                 res = import_gemini_file(fpath)
-                if res.get("total_parsed", 0) > 0:
-                    total_imp += res.get("imported", 0)
-                    total_prs += res.get("total_parsed", 0)
-                    total_dup += res.get("duplicates_skipped", 0)
-                    files_processed += 1
+        if res.get("total_parsed", 0) > 0:
+            total_imp += res.get("imported", 0)
+            total_prs += res.get("total_parsed", 0)
+            total_dup += res.get("duplicates_skipped", 0)
+            files_processed += 1
 
     if files_processed == 0:
         return {
