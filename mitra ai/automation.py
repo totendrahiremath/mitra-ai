@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import psutil
 import pyautogui
 import pyperclip
+from confirmation import request_confirmation, consume_confirmation, clear_confirmation
 
 # Safety configuration for PyAutoGUI
 pyautogui.FAILSAFE = True
@@ -152,6 +153,15 @@ def handle_automation(command: str) -> str:
         return ""
 
     cmd = command.lower().strip()
+
+    confirmed_action = None
+    confirmation_actions = ("shutdown", "restart", "sleep", "empty recycle bin")
+    for action in confirmation_actions:
+        if cmd == f"confirm {action}":
+            if not consume_confirmation(action):
+                return f"No pending {action} action to confirm, or the confirmation expired."
+            confirmed_action = action
+            break
 
     # -------------------------------------------------------------
     # 1. Volume & Audio Controls
@@ -614,26 +624,39 @@ def handle_automation(command: str) -> str:
         except Exception as e:
             return f"Could not lock computer: {e}"
 
-    if any(p in cmd for p in ["sleep computer", "put computer to sleep", "sleep pc"]):
+    if confirmed_action == "sleep" or any(p in cmd for p in ["sleep computer", "put computer to sleep", "sleep pc"]):
+        if confirmed_action != "sleep":
+            request_confirmation("sleep")
+            return "This will put your computer to sleep. Say 'confirm sleep' within 30 seconds to continue."
         try:
             os.system("rundll32.exe powrprof.dll,SetSuspendState 0,1,0")
             return "Putting your computer to sleep."
         except Exception as e:
             return f"Could not sleep computer: {e}"
 
-    if any(p in cmd for p in ["shutdown computer", "turn off computer", "turn off pc", "shutdown pc"]):
+    if confirmed_action == "shutdown" or any(p in cmd for p in ["shutdown computer", "turn off computer", "turn off pc", "shutdown pc"]):
+        if confirmed_action != "shutdown":
+            request_confirmation("shutdown")
+            return "This will shut down your computer. Say 'confirm shutdown' within 30 seconds to continue."
         subprocess.Popen("shutdown /s /t 30", shell=True)
         return "Computer shutdown scheduled in 30 seconds. Say 'abort shutdown' to cancel."
 
-    if any(p in cmd for p in ["restart computer", "reboot computer", "reboot pc"]):
+    if confirmed_action == "restart" or any(p in cmd for p in ["restart computer", "reboot computer", "reboot pc"]):
+        if confirmed_action != "restart":
+            request_confirmation("restart")
+            return "This will restart your computer. Say 'confirm restart' within 30 seconds to continue."
         subprocess.Popen("shutdown /r /t 30", shell=True)
         return "Computer restart scheduled in 30 seconds. Say 'abort shutdown' to cancel."
 
     if any(p in cmd for p in ["abort shutdown", "cancel shutdown", "stop shutdown"]):
+        clear_confirmation()
         subprocess.Popen("shutdown /a", shell=True)
         return "Shutdown has been cancelled."
 
-    if any(p in cmd for p in ["empty recycle bin", "clean recycle bin", "empty trash"]):
+    if confirmed_action == "empty recycle bin" or any(p in cmd for p in ["empty recycle bin", "clean recycle bin", "empty trash"]):
+        if confirmed_action != "empty recycle bin":
+            request_confirmation("empty recycle bin")
+            return "This permanently removes items from the Recycle Bin. Say 'confirm empty recycle bin' within 30 seconds to continue."
         try:
             ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, 7)
             return "Recycle bin has been emptied."
