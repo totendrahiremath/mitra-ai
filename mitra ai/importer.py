@@ -393,7 +393,7 @@ def import_gemini_path(path: str) -> dict:
                     }
 
     for fpath in candidate_files:
-                res = import_gemini_file(fpath)
+        res = import_gemini_file(fpath)
         if res.get("total_parsed", 0) > 0:
             total_imp += res.get("imported", 0)
             total_prs += res.get("total_parsed", 0)
