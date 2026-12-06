@@ -16,6 +16,7 @@ MAX_ZIP_ENTRY_BYTES = 10 * 1024 * 1024
 MAX_ZIP_TOTAL_BYTES = 100 * 1024 * 1024
 MAX_PARSED_TURNS = 10000
 MAX_DIRECTORY_FILES = 500
+MAX_DIRECTORY_TOTAL_BYTES = 250 * 1024 * 1024
 
 class SimpleHTMLTextExtractor(HTMLParser):
     """Extracts text content and conversation structure from HTML exports."""
@@ -380,16 +381,29 @@ def import_gemini_path(path: str) -> dict:
 
     valid_exts = {".json", ".csv", ".html", ".htm", ".txt", ".md", ".zip"}
     candidate_files = []
+    total_file_bytes = 0
     for root, _, files in os.walk(path):
         for filename in files:
             if os.path.splitext(filename)[1].lower() in valid_exts:
-                candidate_files.append(os.path.join(root, filename))
+                fpath = os.path.join(root, filename)
+                candidate_files.append(fpath)
+                try:
+                    total_file_bytes += os.path.getsize(fpath)
+                except OSError:
+                    return {"success": False, "imported": 0, "total_parsed": 0, "message": "Could not inspect every file in the import folder."}
                 if len(candidate_files) > MAX_DIRECTORY_FILES:
                     return {
                         "success": False,
                         "imported": 0,
                         "total_parsed": 0,
                         "message": f"Import folder contains too many supported files (limit: {MAX_DIRECTORY_FILES})."
+                    }
+                if total_file_bytes > MAX_DIRECTORY_TOTAL_BYTES:
+                    return {
+                        "success": False,
+                        "imported": 0,
+                        "total_parsed": 0,
+                        "message": "Import folder exceeds the total size limit."
                     }
 
     for fpath in candidate_files:
