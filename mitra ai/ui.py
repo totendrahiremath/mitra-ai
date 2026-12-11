@@ -200,7 +200,7 @@ class MitraSiriUI:
         tk.Label(hero_left, text="MITRA ASSISTANT", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w")
         tk.Label(hero_left, text="Ready when you are.", font=("Segoe UI", 14, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD).pack(anchor="w", pady=(5, 2))
         tk.Label(hero_left, text="Ask a question, speak naturally, or run a quick action.", font=("Segoe UI", 9), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(anchor="w")
-        self.orb = SiriOrbCanvas(hero, width=150, height=112, bg=COLOR_CARD); self.orb.pack(side=tk.RIGHT, padx=18, pady=3)
+        self.orb = SiriOrbCanvas(hero, width=150, height=112); self.orb.pack(side=tk.RIGHT, padx=18, pady=3)
         self.orb.bind("<Button-1>", lambda e: self._on_interrupt())
         self.root.bind("<Escape>", lambda e: self._on_interrupt())
 
