@@ -1,0 +1,15 @@
+# Local secrets
+.env
+.mitra_ws_token
+
+# Local conversation databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
