@@ -2,6 +2,7 @@ import sys
 import time
 import argparse
 import threading
+import re
 import winsound
 from database import init_db, log_interaction
 from engine import (
@@ -47,7 +48,7 @@ def process_query(query: str, app=None) -> bool:
 
     query_lower = query.lower().strip()
     normalized_query = re.sub(r"[.!?]+$", "", query_lower).strip()
-    normalized_query = re.sub(r"^(?:please\\s+)", "", normalized_query)
+    normalized_query = re.sub(r"^(?:please\s+)", "", normalized_query)
 
     # Control phrases must match the complete request. This prevents words such
     # as "bye" inside an ordinary question from shutting Mitra down.
