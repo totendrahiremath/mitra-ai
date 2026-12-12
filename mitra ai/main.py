@@ -76,14 +76,17 @@ def process_query(query: str, app=None) -> bool:
     # Example: "Explain Python and then open Notepad".
     mixed_parts = split_mixed_request(query)
     if mixed_parts:
-        question_part, command_part = mixed_parts
-        print("[Mitra]: Mixed request detected; handling question then command.")
-        answer = ask_mitra(question_part)
-        action_result = handle_action(command_part)
-        if action_result:
-            response = f"{answer} {action_result}"
-        else:
-            response = f"{answer} I couldn't identify the requested computer action: {command_part}."
+        print("[Mitra]: Mixed request detected; processing each part in order.")
+        part_responses = []
+        for part in mixed_parts:
+            if is_question_like(part):
+                part_responses.append(ask_mitra(part))
+            else:
+                part_result = handle_action(part)
+                if not part_result:
+                    part_result = ask_mitra(part)
+                part_responses.append(part_result)
+        response = " ".join(item for item in part_responses if item).strip()
     # 4. Clear informational questions go to Gemini before local phrase matching.
     elif is_question_like(query):
         print("[Mitra]: Informational question routed to conversation engine.")
