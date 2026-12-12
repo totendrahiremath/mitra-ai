@@ -17,6 +17,7 @@ from engine import (
 
 from actions import handle_action, set_ui_visual_callback
 from brain import ask_mitra
+from intent_router import is_question_like, split_mixed_request
 from ui import MitraSiriUI
 from live_stream import LiveAudioSession
 
@@ -44,11 +45,14 @@ def process_query(query: str, app=None) -> bool:
         if hasattr(active_app, "set_visual_analysis"):
             set_ui_visual_callback(active_app.set_visual_analysis)
 
-    query_lower = query.lower()
+    query_lower = query.lower().strip()
+    normalized_query = re.sub(r"[.!?]+$", "", query_lower).strip()
+    normalized_query = re.sub(r"^(?:please\\s+)", "", normalized_query)
 
-    # 1. Shutdown / Exit triggers
+    # Control phrases must match the complete request. This prevents words such
+    # as "bye" inside an ordinary question from shutting Mitra down.
     exit_words = ["shutdown", "terminate", "exit program", "exit", "quit", "goodbye", "bye", "ನಿರ್ಗಮಿಸು", "ಮುಕ್ತಾಯ", "ಬಂದ್ ಮಾಡು", "ವಿದಾಯ", "ಹೋಗಿ ಬರ್ತೀನಿ"]
-    if any(query_lower == w or query_lower.startswith(w + " ") or f" {w} " in f" {query_lower} " or w in query for w in exit_words):
+    if normalized_query in exit_words:
         farewell = "ಮಿತ್ರ ಎಐ ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತಿದೆ. ವಿದಾಯ! ನಿಮ್ಮೊಂದಿಗೆ ಮಾತನಾಡಲು ನನಗೆ ಸಂತೋಷವಾಯಿತು!" if any('\u0c80' <= c <= '\u0cff' for c in query) else "Shutting down Mitra AI. Goodbye! It was a true pleasure assisting you, and I hope to speak with you again soon!"
         if active_app:
             active_app.set_mitra_response(farewell)
@@ -58,7 +62,7 @@ def process_query(query: str, app=None) -> bool:
 
     # 2. Standby / Sleep triggers
     sleep_words = ["sleep", "go to sleep", "rest", "standby", "ಮಲಗು", "ವಿಶ್ರಾಂತಿ", "ಸ್ಟ್ಯಾಂಡ್‌ಬೈ"]
-    if any(w in query_lower or w in query for w in sleep_words):
+    if normalized_query in sleep_words:
         standby_msg = "ಸ್ಟ್ಯಾಂಡ್‌ಬೈ ಮೋಡ್‌ಗೆ ಹೋಗುತ್ತಿದ್ದೇನೆ. ನಿಮಗೆ ಸಹಾಯ ಬೇಕಾದಾಗ 'ಹೇ ಮಿತ್ರ' ಎಂದು ಹೇಳಿ." if any('\u0c80' <= c <= '\u0cff' for c in query) else "Going back to standby. Whenever you need me, just say 'Hey Mitra' and I'll be right here for you."
         if active_app:
             active_app.set_mitra_response(standby_msg)
@@ -67,15 +71,30 @@ def process_query(query: str, app=None) -> bool:
         return True
 
 
-    # 3. Check computer automations and local system actions first
-    response = handle_action(query)
-
-    # 4. Fallback to Gemini LLM for reasoning (with browser fallback if unconfigured)
-    if not response:
-        print("[Mitra]: Querying Intelligence Engine...")
+    # 3. Split an obvious question + action request into two safe steps.
+    # Example: "Explain Python and then open Notepad".
+    mixed_parts = split_mixed_request(query)
+    if mixed_parts:
+        question_part, command_part = mixed_parts
+        print("[Mitra]: Mixed request detected; handling question then command.")
+        answer = ask_mitra(question_part)
+        action_result = handle_action(command_part)
+        if action_result:
+            response = f"{answer} {action_result}"
+        else:
+            response = f"{answer} I couldn't identify the requested computer action: {command_part}."
+    # 4. Clear informational questions go to Gemini before local phrase matching.
+    elif is_question_like(query):
+        print("[Mitra]: Informational question routed to conversation engine.")
         response = ask_mitra(query)
+    else:
+        # 5. Existing local actions remain first for explicit commands and built-ins.
+        response = handle_action(query)
+        if not response:
+            print("[Mitra]: Querying Intelligence Engine...")
+            response = ask_mitra(query)
 
-    # 5. Output through voice, update GUI subtitle, and log to database
+    # 6. Output through voice, update GUI subtitle, and log to database
     if active_app:
         active_app.set_mitra_response(response)
     speak(response)
