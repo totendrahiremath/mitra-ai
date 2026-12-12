@@ -116,7 +116,10 @@ def _origin_is_allowed(websocket: WebSocket) -> bool:
 
 
 def _is_destructive_command(command: str) -> bool:
-    return bool(_BLOCKED_COMMAND_PATTERN.search(command))
+    return bool(
+        _BLOCKED_COMMAND_PATTERN.search(command)
+        or _BLOCKED_APP_COMMAND_PATTERN.match(command)
+    )
 
 
 def _process_command(command: str) -> dict[str, Any]:
