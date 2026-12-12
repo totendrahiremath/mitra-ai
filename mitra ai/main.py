@@ -1,4 +1,5 @@
 import sys
+import os
 import time
 import argparse
 import threading
@@ -21,6 +22,48 @@ from ui import MitraSiriUI
 from live_stream import LiveAudioSession
 
 _global_app = None
+_api_server = None
+
+
+def start_local_api_server():
+    """Start the authenticated FastAPI backend in a daemon thread for GUI mode."""
+    try:
+        import uvicorn
+
+        port = int(os.getenv("MITRA_API_PORT", "8765"))
+        config = uvicorn.Config(
+            "server:app",
+            host="127.0.0.1",
+            port=port,
+            log_level="warning",
+            access_log=False,
+            reload=False,
+            ws_max_size=16_384,
+        )
+        server = uvicorn.Server(config)
+        thread = threading.Thread(
+            target=server.run,
+            daemon=True,
+            name="MitraFastAPIServer",
+        )
+        thread.start()
+
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            if server.started:
+                print(f"[Mitra API]: Local FastAPI server ready at http://127.0.0.1:{port}")
+                print(f"[Mitra API]: Authenticated WebSocket endpoint: ws://127.0.0.1:{port}/ws")
+                return server
+            if not thread.is_alive():
+                break
+            time.sleep(0.1)
+
+        print("[Mitra API]: Server did not start. Using the existing direct command path.")
+        return None
+    except Exception as exc:
+        print(f"[Mitra API]: Could not start local API ({exc}). Using direct command path.")
+        return None
+
 
 def play_activation_beep():
     """Emits an audio beep indicating Mitra detected the wake word."""
@@ -67,27 +110,53 @@ def process_query(query: str, app=None) -> bool:
         return True
 
 
-    # 3. Check computer automations and local system actions first
-    response = handle_action(query)
+    # 3. In GUI mode, route normal commands through the local FastAPI/WebSocket backend.
+    #    CLI modes keep using the original direct path.
+    handled_by_api = False
+    response = ""
 
-    # 4. Fallback to Gemini LLM for reasoning (with browser fallback if unconfigured)
-    if not response:
-        print("[Mitra]: Querying Intelligence Engine...")
-        response = ask_mitra(query)
+    if _api_server is not None and getattr(_api_server, "started", False):
+        from api_client import (
+            APIResponseUnavailable,
+            APIUnavailable,
+            send_command,
+        )
 
-    # 5. Output through voice, update GUI subtitle, and log to database
+        try:
+            response = send_command(query)
+            handled_by_api = True
+        except APIUnavailable as exc:
+            print(f"[Mitra API]: {exc} Falling back to direct command processing.")
+        except APIResponseUnavailable as exc:
+            # Do not repeat a command that may already have been executed.
+            response = str(exc)
+            handled_by_api = True
+
+    # 4. Fallback to the original dispatcher if the local API is unavailable.
+    if not handled_by_api:
+        response = handle_action(query)
+        if not response:
+            print("[Mitra]: Querying Intelligence Engine...")
+            response = ask_mitra(query)
+
+    # 5. Output through voice and update the GUI subtitle.
+    #    The API server records successful backend commands itself.
     if active_app:
         active_app.set_mitra_response(response)
     speak(response)
-    log_interaction(query, response)
+    if not handled_by_api:
+        log_interaction(query, response)
     return True
 
 def run_gui_mode():
-    """Runs Mitra AI with the Siri-like animated interface, live streaming toggle, and voice listener."""
-    global _global_app
+    """Runs Mitra AI with the Premium Workspace, local API, and voice listener."""
+    global _global_app, _api_server
     print("\n" + "=" * 55)
-    print("      Launching Mitra AI — Siri-style Visual Interface    ")
+    print("      Launching MITRA AI — Premium Workspace             ")
     print("=" * 55)
+
+    # Start the backend before accepting GUI or voice commands.
+    _api_server = start_local_api_server()
 
     _global_app = MitraSiriUI(command_handler_fn=lambda q: process_query(q, app=_global_app))
     set_ui_callback(_global_app.set_state)
@@ -154,8 +223,12 @@ def run_gui_mode():
     voice_thread = threading.Thread(target=voice_loop, daemon=True)
     voice_thread.start()
 
-    # Start GUI event loop on main thread
-    _global_app.run()
+    # Start GUI event loop on main thread and stop the API when the window closes.
+    try:
+        _global_app.run()
+    finally:
+        if _api_server is not None:
+            _api_server.should_exit = True
 
 def run_text_mode():
     """Interactive text/CLI mode for typing commands directly."""
