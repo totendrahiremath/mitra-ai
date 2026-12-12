@@ -56,7 +56,7 @@ A client can also send `{"type":"ping","id":"ping-1"}` and receive a pong respon
 - The token file is excluded from Git by `.gitignore`.
 - Browser-origin connections are denied unless the exact origin is listed in `MITRA_ALLOWED_ORIGINS`.
 - Messages and commands have size limits, and commands are rate-limited.
-- High-impact system operations such as shutdown, restart, deleting files, and uninstalling software are blocked through this API until the existing confirmation workflow is integrated.
+- High-impact operations are blocked through this API until the existing confirmation workflow is integrated. Current guards cover shutdown/restart, power-off, log-off, hibernation, emptying the recycle bin, file/folder deletion or removal, drive formatting, software uninstall, and app/process/window closure.
 - The existing Gemini Live audio session remains separate; this WebSocket carries text commands and responses.
 
 ## Configuration
