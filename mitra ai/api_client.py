@@ -17,6 +17,10 @@ class APIResponseUnavailable(RuntimeError):
     """Raised when a command was sent but its result could not be confirmed."""
 
 
+class APIAuthenticationError(RuntimeError):
+    """Raised when a connected server does not authenticate the desktop client."""
+
+
 def send_command(command: str, response_timeout: int = 45) -> str:
     """Send one command to the authenticated local MITRA API and return its text."""
     from server import _load_or_create_token
@@ -24,6 +28,7 @@ def send_command(command: str, response_timeout: int = 45) -> str:
     port = int(os.getenv("MITRA_API_PORT", "8765"))
     uri = f"ws://127.0.0.1:{port}/ws"
     command_sent = False
+    connection_opened = False
 
     try:
         with connect(
@@ -34,6 +39,7 @@ def send_command(command: str, response_timeout: int = 45) -> str:
             ping_timeout=10,
             max_size=16_384,
         ) as websocket:
+            connection_opened = True
             websocket.send(
                 json.dumps(
                     {"type": "auth", "token": _load_or_create_token()},
@@ -43,10 +49,16 @@ def send_command(command: str, response_timeout: int = 45) -> str:
             try:
                 auth_response: Any = json.loads(websocket.recv(timeout=6))
             except Exception as exc:
-                raise APIUnavailable("MITRA API authentication did not complete.") from exc
+                raise APIAuthenticationError(
+                    "MITRA's local API connection could not be authenticated. "
+                    "The direct command fallback was disabled for safety."
+                ) from exc
 
             if not isinstance(auth_response, dict) or auth_response.get("type") != "authenticated":
-                raise APIUnavailable("MITRA API rejected the desktop connection.")
+                raise APIAuthenticationError(
+                    "MITRA's local API rejected the desktop connection. "
+                    "The direct command fallback was disabled for safety."
+                )
 
             websocket.send(
                 json.dumps(
@@ -76,12 +88,17 @@ def send_command(command: str, response_timeout: int = 45) -> str:
 
             return result_text
 
-    except (APIUnavailable, APIResponseUnavailable):
+    except (APIUnavailable, APIResponseUnavailable, APIAuthenticationError):
         raise
     except Exception as exc:
         if command_sent:
             raise APIResponseUnavailable(
                 "MITRA received the command, but the response connection failed. "
                 "Check the result before trying again."
+            ) from exc
+        if connection_opened:
+            raise APIAuthenticationError(
+                "MITRA's local API connection failed authentication. "
+                "The direct command fallback was disabled for safety."
             ) from exc
         raise APIUnavailable("MITRA's local API is not available.") from exc
