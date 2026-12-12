@@ -158,3 +158,9 @@ Created and maintained by **[Totendra Hiremath](https://github.com/totendrahirem
 <p align="center">
   <em>Built with curiosity, Python, and a passion for practical AI.</em>
 </p>
+
+## Local FastAPI & WebSocket Backend
+
+The Premium Workspace starts a loopback-only FastAPI backend automatically in GUI mode. It exposes a health check at `http://127.0.0.1:8765/health` and an authenticated WebSocket at `ws://127.0.0.1:8765/ws`. The desktop command path uses this backend for normal text and voice commands. The API token is generated locally in `.mitra_ws_token`; do not share it or commit it.
+
+Install the added dependencies with `pip install -r requirements.txt`. See [API_SERVER.md](mitra%20ai/API_SERVER.md) for the WebSocket message format, configuration, and security details. The existing Gemini Live audio session remains separate from this text-command WebSocket.
