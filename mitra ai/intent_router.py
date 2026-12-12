@@ -22,6 +22,16 @@ _QUESTION_START = re.compile(
     r"can you explain|could you explain|what do you mean)\b",
     re.IGNORECASE,
 )
+_COMMAND_PREFIX = re.compile(
+    rf"^(?:please\\s+)?(?:{_COMMAND_START})\\b",
+    re.IGNORECASE,
+)
+_REVERSE_MIXED_RE = re.compile(
+    r"\\s+(?:and then|then|and)\\s+(?=(?:who|what|why|how|when|where|which|"
+    r"explain|define|describe|compare|tell me about|can you explain)\\b)",
+    re.IGNORECASE,
+)
+
 _OPERATIONAL_QUESTION = re.compile(
     r"^(?:what(?:'s| is)? (?:the )?(?:time|date|day)|what time|"
     r"tell me (?:the )?(?:time|date)|current (?:time|date)|"
