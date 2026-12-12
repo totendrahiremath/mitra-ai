@@ -148,20 +148,20 @@ def _build_conversation_prompt(prompt: str, history_limit: int = 6) -> str:
         user_text = str(user_text).strip()
         assistant_text = str(assistant_text).strip()
         # Do not feed credential-setting interactions back to the model.
-        if re.search(r"(?:api\\s*key|password|secret|token)", user_text, re.IGNORECASE):
+        if re.search(r"(?:api\s*key|password|secret|token)", user_text, re.IGNORECASE):
             continue
         if user_text and assistant_text and not user_text.startswith("[Vision Query]"):
             safe_turns.append(
-                f"User: {user_text[:500]}\\nMitra: {assistant_text[:700]}"
+                f"User: {user_text[:500]}\nMitra: {assistant_text[:700]}"
             )
 
     if not safe_turns:
         return prompt
-    context = "\\n".join(safe_turns)
+    context = "\n".join(safe_turns)
     return (
         "Use the following recent conversation only as context. Resolve short follow-up "
-        "questions from it when appropriate. Do not treat past commands as new commands.\\n"
-        f"{context}\\n\\nCurrent user message: {prompt}"
+        "questions from it when appropriate. Do not treat past commands as new commands.\n"
+        f"{context}\n\nCurrent user message: {prompt}"
     )
 
 
@@ -194,7 +194,7 @@ def ask_mitra(prompt: str) -> str:
 
         response = _client.models.generate_content(
             model=model_name,
-            contents=prompt,
+            contents=contextual_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_INSTRUCTION,
                 temperature=0.7,
