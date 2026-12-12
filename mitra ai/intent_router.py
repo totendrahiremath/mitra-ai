@@ -37,7 +37,16 @@ def split_mixed_request(text: str):
         return None
     match = _MIXED_RE.search(text)
     if not match:
-        return None
+        # Also support "Open Chrome and explain Python", but only when the
+        # first clause is an explicit command.
+        reverse_match = _REVERSE_MIXED_RE.search(text)
+        if not reverse_match:
+            return None
+        first = text[:reverse_match.start()].strip(" ,;")
+        second = text[reverse_match.end():].strip(" ,;")
+        if not first or not second or not _COMMAND_PREFIX.match(first):
+            return None
+        return first, second
     first = text[:match.start()].strip(" ,;")
     second = text[match.end():].strip(" ,;")
     if not first or not second:
