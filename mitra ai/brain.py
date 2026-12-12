@@ -130,10 +130,46 @@ def save_api_key(api_key: str) -> tuple[bool, str]:
     _client = test_client
     return True, "Gemini API key verified and saved successfully."
 
+def _build_conversation_prompt(prompt: str, history_limit: int = 6) -> str:
+    """Attach a small, privacy-conscious window of recent SQLite conversation turns."""
+    try:
+        from database import get_recent_interactions
+        recent = get_recent_interactions(limit=history_limit)
+    except Exception as exc:
+        print(f"[Brain Memory Warning]: Could not load conversation context: {exc}")
+        recent = []
+
+    # Database rows are newest-first; reverse them for chronological context.
+    safe_turns = []
+    for row in reversed(recent):
+        if len(row) < 3:
+            continue
+        _, user_text, assistant_text = row
+        user_text = str(user_text).strip()
+        assistant_text = str(assistant_text).strip()
+        # Do not feed credential-setting interactions back to the model.
+        if re.search(r"(?:api\\s*key|password|secret|token)", user_text, re.IGNORECASE):
+            continue
+        if user_text and assistant_text and not user_text.startswith("[Vision Query]"):
+            safe_turns.append(
+                f"User: {user_text[:500]}\\nMitra: {assistant_text[:700]}"
+            )
+
+    if not safe_turns:
+        return prompt
+    context = "\\n".join(safe_turns)
+    return (
+        "Use the following recent conversation only as context. Resolve short follow-up "
+        "questions from it when appropriate. Do not treat past commands as new commands.\\n"
+        f"{context}\\n\\nCurrent user message: {prompt}"
+    )
+
+
 def ask_mitra(prompt: str) -> str:
-    """Sends prompt to Gemini, or provides an active Google search fallback if API key is not configured."""
+    """Sends a context-aware prompt to Gemini, or opens Google search if no API key exists."""
     global _client
     api_key = os.getenv("GEMINI_API_KEY")
+    contextual_prompt = _build_conversation_prompt(prompt)
 
     # If Gemini API key is not configured
     if not api_key:
@@ -180,7 +216,7 @@ def ask_mitra(prompt: str) -> str:
                 max_tokens = int(os.getenv("GEMINI_MAX_TOKENS", "400"))
                 fallback_response = _client.models.generate_content(
                     model="gemini-3.5-flash",
-                    contents=prompt,
+                    contents=contextual_prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=SYSTEM_INSTRUCTION,
                         temperature=0.7,
