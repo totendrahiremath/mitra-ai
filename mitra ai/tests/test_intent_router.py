@@ -19,6 +19,18 @@ class IntentRouterTests(unittest.TestCase):
             ("Explain Python", "open Notepad"),
         )
 
+    def test_command_then_question(self):
+        self.assertEqual(
+            split_mixed_request("Open Chrome and then explain Python"),
+            ("Open Chrome", "explain Python"),
+        )
+
+    def test_two_commands(self):
+        self.assertEqual(
+            split_mixed_request("Open Chrome and open Notepad"),
+            ("Open Chrome", "open Notepad"),
+        )
+
     def test_regular_sentence_is_not_split(self):
         self.assertIsNone(split_mixed_request("Python and Java are programming languages"))
 
