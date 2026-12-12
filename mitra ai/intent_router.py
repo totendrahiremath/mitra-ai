@@ -23,12 +23,12 @@ _QUESTION_START = re.compile(
     re.IGNORECASE,
 )
 _COMMAND_PREFIX = re.compile(
-    rf"^(?:please\\s+)?(?:{_COMMAND_START})\\b",
+    rf"^(?:please\s+)?(?:{_COMMAND_START})\b",
     re.IGNORECASE,
 )
 _REVERSE_MIXED_RE = re.compile(
-    r"\\s+(?:and then|then|and)\\s+(?=(?:who|what|why|how|when|where|which|"
-    r"explain|define|describe|compare|tell me about|can you explain)\\b)",
+    r"\s+(?:and then|then|and)\s+(?=(?:who|what|why|how|when|where|which|"
+    r"explain|define|describe|compare|tell me about|can you explain)\b)",
     re.IGNORECASE,
 )
 
