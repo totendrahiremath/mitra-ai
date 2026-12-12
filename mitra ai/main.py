@@ -117,6 +117,7 @@ def process_query(query: str, app=None) -> bool:
 
     if _api_server is not None and getattr(_api_server, "started", False):
         from api_client import (
+            APIAuthenticationError,
             APIResponseUnavailable,
             APIUnavailable,
             send_command,
@@ -124,6 +125,9 @@ def process_query(query: str, app=None) -> bool:
 
         try:
             response = send_command(query)
+            handled_by_api = True
+        except APIAuthenticationError as exc:
+            response = str(exc)
             handled_by_api = True
         except APIUnavailable as exc:
             print(f"[Mitra API]: {exc} Falling back to direct command processing.")
