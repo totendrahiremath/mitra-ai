@@ -4,16 +4,16 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
-# Siri Color Palette
-COLOR_BG = "#0B1210"          # Deep space dark
-COLOR_CARD = "#121D19"        # Glassmorphic card
-COLOR_CARD_BORDER = "#263A31" # Border accent
-COLOR_TEXT_MAIN = "#FFFFFF"   # Bright white text
-COLOR_TEXT_MUTED = "#91A69B"  # Subtle slate
-COLOR_ACCENT_CYAN = "#78E0B5" # Electric cyan
-COLOR_ACCENT_PURPLE = "#62B890" # Neon violet
-COLOR_ACCENT_PINK = "#E2B36F" # Hot magenta
-COLOR_ACCENT_BLUE = "#A0E8CB" # Radiant sky blue
+# MITRA Aurora design system — midnight navy, cool glass surfaces, and luminous accents.
+COLOR_BG = "#080D18"
+COLOR_CARD = "#111A2B"
+COLOR_CARD_BORDER = "#25334B"
+COLOR_TEXT_MAIN = "#F4F7FF"
+COLOR_TEXT_MUTED = "#9AAAC4"
+COLOR_ACCENT_CYAN = "#66E3FF"
+COLOR_ACCENT_PURPLE = "#A78BFA"
+COLOR_ACCENT_PINK = "#FB8AB5"
+COLOR_ACCENT_BLUE = "#7AA8FF"
 
 class SiriOrbCanvas(tk.Canvas):
     """
@@ -142,121 +142,223 @@ class MitraSiriUI:
         style.configure("Card.TFrame", background=COLOR_CARD)
 
     def _build_layout(self):
-        """Premium Workspace layout with navigation, conversation desk, and tools rail."""
-        self.root.title("MITRA AI — Premium Workspace")
-        self.root.geometry("1320x820")
-        self.root.minsize(980, 660)
+        """Build the Aurora Premium Workspace while keeping all assistant hooks intact."""
+        self.root.title("MITRA AI — Aurora Workspace")
+        self.root.geometry("1440x900")
+        self.root.minsize(1100, 720)
 
-        header = tk.Frame(self.root, bg=COLOR_BG, height=72)
-        header.pack(fill=tk.X, padx=22, pady=(16, 10))
+        # Shared widget helpers keep the visual language consistent.
+        def label(parent, text, size=10, color=COLOR_TEXT_MAIN, weight="normal", **kwargs):
+            return tk.Label(
+                parent, text=text, font=("Segoe UI", size, weight),
+                fg=color, bg=kwargs.pop("bg", COLOR_CARD), **kwargs
+            )
+
+        def action_button(parent, text, command, primary=False, **kwargs):
+            bg = COLOR_ACCENT_CYAN if primary else "#1A2740"
+            fg = "#07111D" if primary else COLOR_TEXT_MAIN
+            return tk.Button(
+                parent, text=text, command=command,
+                font=("Segoe UI", 9, "bold"), fg=fg, bg=bg,
+                activebackground=COLOR_ACCENT_BLUE if primary else "#263957",
+                activeforeground="#07111D" if primary else COLOR_ACCENT_CYAN,
+                relief=tk.FLAT, bd=0, padx=13, pady=9,
+                cursor="hand2", **kwargs
+            )
+
+        # Top bar
+        header = tk.Frame(self.root, bg=COLOR_BG, height=78)
+        header.pack(fill=tk.X, padx=26, pady=(18, 14))
         header.pack_propagate(False)
+
         brand = tk.Frame(header, bg=COLOR_BG)
         brand.pack(side=tk.LEFT, fill=tk.Y)
-        tk.Label(brand, text="M", font=("Segoe UI", 20, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_BG).pack(side=tk.LEFT, padx=(0, 10))
-        tk.Label(brand, text="MITRA", font=("Segoe UI", 18, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_BG).pack(side=tk.LEFT, pady=(5, 0))
-        tk.Label(brand, text="  PERSONAL AI WORKSPACE", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MUTED, bg=COLOR_BG).pack(side=tk.LEFT, pady=(12, 0))
+        mark = tk.Frame(brand, bg="#172A43", width=44, height=44,
+                        highlightthickness=1, highlightbackground="#35516F")
+        mark.pack(side=tk.LEFT, pady=8)
+        mark.pack_propagate(False)
+        label(mark, "M", 22, COLOR_ACCENT_CYAN, "bold", bg="#172A43").place(relx=0.5, rely=0.5, anchor="center")
+        brand_text = tk.Frame(brand, bg=COLOR_BG)
+        brand_text.pack(side=tk.LEFT, padx=(12, 0), pady=9)
+        label(brand_text, "MITRA", 18, COLOR_TEXT_MAIN, "bold", bg=COLOR_BG).pack(anchor="w")
+        label(brand_text, "PERSONAL INTELLIGENCE WORKSPACE", 8, COLOR_TEXT_MUTED, "bold", bg=COLOR_BG).pack(anchor="w", pady=(1, 0))
 
         actions = tk.Frame(header, bg=COLOR_BG)
         actions.pack(side=tk.RIGHT, fill=tk.Y)
-        self.status_badge = tk.Label(actions, text="● STANDBY", font=("Segoe UI", 9, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD, padx=12, pady=8)
-        self.status_badge.pack(side=tk.LEFT, padx=(0, 8), pady=10)
-        def header_button(text, command):
-            return tk.Button(actions, text=text, font=("Segoe UI", 9, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD, activebackground=COLOR_CARD_BORDER, activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0, padx=11, pady=8, cursor="hand2", command=command)
-        self.live_btn = header_button("● START LIVE", self._on_toggle_live); self.live_btn.pack(side=tk.LEFT, padx=3, pady=8)
-        self.key_btn = header_button("API KEY", self._open_api_key_dialog); self.key_btn.pack(side=tk.LEFT, padx=3, pady=8)
-        self.import_btn = header_button("IMPORT", self._open_import_dialog); self.import_btn.pack(side=tk.LEFT, padx=3, pady=8)
-        self.history_btn = header_button("MEMORY", self._open_history_dialog); self.history_btn.pack(side=tk.LEFT, padx=3, pady=8)
-        self.lang_btn = header_button("AUTO  ▾", self._toggle_language); self.lang_btn.pack(side=tk.LEFT, padx=3, pady=8)
+        self.status_badge = label(actions, "● STANDBY", 9, COLOR_ACCENT_CYAN, "bold", bg="#14243A", padx=13, pady=9)
+        self.status_badge.pack(side=tk.LEFT, padx=(0, 9), pady=12)
 
+        self.live_btn = action_button(actions, "◉  START LIVE", self._on_toggle_live)
+        self.live_btn.pack(side=tk.LEFT, padx=4, pady=10)
+        self.key_btn = action_button(actions, "GEMINI", self._open_api_key_dialog)
+        self.key_btn.pack(side=tk.LEFT, padx=4, pady=10)
+        self.import_btn = action_button(actions, "IMPORT", self._open_import_dialog)
+        self.import_btn.pack(side=tk.LEFT, padx=4, pady=10)
+        self.history_btn = action_button(actions, "MEMORY", self._open_history_dialog)
+        self.history_btn.pack(side=tk.LEFT, padx=4, pady=10)
+        self.lang_btn = action_button(actions, "AUTO  ▾", self._toggle_language)
+        self.lang_btn.pack(side=tk.LEFT, padx=4, pady=10)
+
+        # Three-column workspace: navigation, conversation, and action rail.
         body = tk.Frame(self.root, bg=COLOR_BG)
-        body.pack(fill=tk.BOTH, expand=True, padx=22, pady=(0, 18))
+        body.pack(fill=tk.BOTH, expand=True, padx=26, pady=(0, 24))
 
-        sidebar = tk.Frame(body, bg=COLOR_CARD, width=190, highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
-        sidebar.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 14)); sidebar.pack_propagate(False)
-        tk.Label(sidebar, text="WORKSPACE", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(anchor="w", padx=17, pady=(22, 12))
-        def nav_item(label, active=False, command=None):
-            return tk.Button(sidebar, text=label, anchor="w", font=("Segoe UI", 10, "bold" if active else "normal"), fg=COLOR_ACCENT_CYAN if active else COLOR_TEXT_MUTED, bg="#1C2B27" if active else COLOR_CARD, activebackground="#1C2B27", activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0, padx=16, pady=11, cursor="hand2", command=command or (lambda: None))
-        nav_item("◉   Assistant", True).pack(fill=tk.X, padx=9, pady=2)
-        nav_item("▤   Conversation memory", command=self._open_history_dialog).pack(fill=tk.X, padx=9, pady=2)
-        nav_item("⌘   Automations").pack(fill=tk.X, padx=9, pady=2)
-        nav_item("▧   Screen context").pack(fill=tk.X, padx=9, pady=2)
-        nav_item("⚙   Settings", command=self._open_api_key_dialog).pack(fill=tk.X, padx=9, pady=2)
-        tk.Frame(sidebar, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=15, pady=18)
-        tk.Label(sidebar, text="QUICK ACCESS", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(anchor="w", padx=17, pady=(0, 8))
-        nav_item("＋   Import conversations", command=self._open_import_dialog).pack(fill=tk.X, padx=9, pady=2)
-        nav_item("◷   Recent activity", command=self._open_history_dialog).pack(fill=tk.X, padx=9, pady=2)
-        foot = tk.Frame(sidebar, bg=COLOR_CARD); foot.pack(side=tk.BOTTOM, fill=tk.X, padx=15, pady=16)
-        tk.Label(foot, text="MITRA CORE", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w")
-        tk.Label(foot, text="Local workspace  •  Private by design", font=("Segoe UI", 8), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD, wraplength=155, justify=tk.LEFT).pack(anchor="w", pady=(4, 0))
+        sidebar = tk.Frame(body, bg=COLOR_CARD, width=212,
+                           highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
+        sidebar.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 16))
+        sidebar.pack_propagate(False)
+        label(sidebar, "YOUR WORKSPACE", 8, COLOR_TEXT_MUTED, "bold").pack(anchor="w", padx=18, pady=(23, 14))
 
-        center = tk.Frame(body, bg=COLOR_BG); center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        welcome = tk.Frame(center, bg=COLOR_BG); welcome.pack(fill=tk.X, pady=(3, 12))
-        tk.Label(welcome, text="Good to see you.", font=("Segoe UI", 21, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_BG).pack(anchor="w")
-        tk.Label(welcome, text="Your personal workspace is ready. What shall we work on?", font=("Segoe UI", 10), fg=COLOR_TEXT_MUTED, bg=COLOR_BG).pack(anchor="w", pady=(4, 0))
+        def nav_item(text, active=False, command=None):
+            bg = "#1A2B45" if active else COLOR_CARD
+            fg = COLOR_ACCENT_CYAN if active else COLOR_TEXT_MUTED
+            button = tk.Button(
+                sidebar, text=text, anchor="w",
+                font=("Segoe UI", 10, "bold" if active else "normal"),
+                fg=fg, bg=bg, activebackground="#223957",
+                activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0,
+                padx=15, pady=12, cursor="hand2",
+                command=command or (lambda: None)
+            )
+            button.pack(fill=tk.X, padx=10, pady=3)
+            return button
 
-        hero = tk.Frame(center, bg=COLOR_CARD, highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
-        hero.pack(fill=tk.X, pady=(0, 12))
-        hero_left = tk.Frame(hero, bg=COLOR_CARD); hero_left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=18, pady=12)
-        tk.Label(hero_left, text="MITRA ASSISTANT", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w")
-        tk.Label(hero_left, text="Ready when you are.", font=("Segoe UI", 14, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD).pack(anchor="w", pady=(5, 2))
-        tk.Label(hero_left, text="Ask a question, speak naturally, or run a quick action.", font=("Segoe UI", 9), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(anchor="w")
-        self.orb = SiriOrbCanvas(hero, width=150, height=112); self.orb.pack(side=tk.RIGHT, padx=18, pady=3)
+        nav_item("◉   Assistant", True)
+        nav_item("▤   Conversation memory", command=self._open_history_dialog)
+        nav_item("⌘   Automations")
+        nav_item("▧   Screen intelligence")
+        nav_item("⚙   Preferences", command=self._open_api_key_dialog)
+
+        tk.Frame(sidebar, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=16, pady=19)
+        label(sidebar, "QUICK ACCESS", 8, COLOR_TEXT_MUTED, "bold").pack(anchor="w", padx=18, pady=(0, 9))
+        nav_item("＋   Import conversations", command=self._open_import_dialog)
+        nav_item("◷   Recent activity", command=self._open_history_dialog)
+
+        identity = tk.Frame(sidebar, bg="#0D1626", highlightthickness=1, highlightbackground="#243650")
+        identity.pack(side=tk.BOTTOM, fill=tk.X, padx=12, pady=13)
+        label(identity, "MITRA CORE", 9, COLOR_ACCENT_CYAN, "bold", bg="#0D1626").pack(anchor="w", padx=12, pady=(11, 3))
+        label(identity, "Local workspace  •  Private by design", 8, COLOR_TEXT_MUTED,
+              bg="#0D1626", wraplength=165, justify=tk.LEFT).pack(anchor="w", padx=12, pady=(0, 11))
+
+        center = tk.Frame(body, bg=COLOR_BG)
+        center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        welcome = tk.Frame(center, bg=COLOR_BG)
+        welcome.pack(fill=tk.X, pady=(2, 15))
+        label(welcome, "Your ideas, meet your AI.", 23, COLOR_TEXT_MAIN, "bold", bg=COLOR_BG).pack(anchor="w")
+        label(welcome, "A calmer, smarter space to ask, create, and get things done.",
+              10, COLOR_TEXT_MUTED, bg=COLOR_BG).pack(anchor="w", pady=(5, 0))
+
+        hero = tk.Frame(center, bg="#14243A", highlightthickness=1, highlightbackground="#304866")
+        hero.pack(fill=tk.X, pady=(0, 15))
+        hero_copy = tk.Frame(hero, bg="#14243A")
+        hero_copy.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=22, pady=19)
+        label(hero_copy, "MITRA INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#14243A").pack(anchor="w")
+        label(hero_copy, "Ready to think with you.", 17, COLOR_TEXT_MAIN, "bold", bg="#14243A").pack(anchor="w", pady=(7, 3))
+        label(hero_copy, "Type a question, use your voice, or choose a focused action.",
+              9, "#B2C1D8", bg="#14243A").pack(anchor="w")
+        self.orb = SiriOrbCanvas(hero, width=176, height=132, bg="#14243A")
+        self.orb.pack(side=tk.RIGHT, padx=24, pady=5)
         self.orb.bind("<Button-1>", lambda e: self._on_interrupt())
         self.root.bind("<Escape>", lambda e: self._on_interrupt())
 
-        self.dialogue_card = tk.Frame(center, bg=COLOR_CARD, highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
-        self.dialogue_card.pack(fill=tk.BOTH, expand=True, pady=(0, 12))
-        conversation_head = tk.Frame(self.dialogue_card, bg=COLOR_CARD); conversation_head.pack(fill=tk.X, padx=18, pady=(14, 8))
-        tk.Label(conversation_head, text="CONVERSATION", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(side=tk.LEFT)
-        tk.Label(conversation_head, text="●  PRIVATE SESSION", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(side=tk.RIGHT)
-        tk.Frame(self.dialogue_card, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=18)
-        transcript = tk.Frame(self.dialogue_card, bg=COLOR_CARD); transcript.pack(fill=tk.BOTH, expand=True, padx=18, pady=12)
-        tk.Label(transcript, text="YOU", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w")
-        self.user_label = tk.Label(transcript, text='Start with a message like “What can you help me with?”', font=("Segoe UI", 10), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD, wraplength=620, justify=tk.LEFT, anchor="w")
-        self.user_label.pack(fill=tk.X, anchor="w", pady=(3, 13))
-        tk.Label(transcript, text="MITRA", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w")
-        self.mitra_label = tk.Label(transcript, text="Hello! I’m Mitra. Your assistant is online and ready to help.", font=("Segoe UI", 11), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD, wraplength=620, justify=tk.LEFT, anchor="w")
-        self.mitra_label.pack(fill=tk.BOTH, expand=True, anchor="w", pady=(3, 4))
+        # Conversation desk
+        self.dialogue_card = tk.Frame(center, bg=COLOR_CARD, highlightthickness=1,
+                                      highlightbackground=COLOR_CARD_BORDER)
+        self.dialogue_card.pack(fill=tk.BOTH, expand=True, pady=(0, 13))
+        conversation_head = tk.Frame(self.dialogue_card, bg=COLOR_CARD)
+        conversation_head.pack(fill=tk.X, padx=21, pady=(17, 12))
+        label(conversation_head, "CONVERSATION", 8, COLOR_TEXT_MUTED, "bold").pack(side=tk.LEFT)
+        label(conversation_head, "●  ENCRYPTED LOCAL SESSION", 8, COLOR_ACCENT_CYAN, "bold").pack(side=tk.RIGHT)
+        tk.Frame(self.dialogue_card, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=20)
 
-        self.vision_frame = tk.Frame(self.dialogue_card, bg="#101B18", highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
-        v_head = tk.Frame(self.vision_frame, bg="#101B18"); v_head.pack(fill=tk.X, padx=12, pady=(8, 5))
-        self.v_title_lbl = tk.Label(v_head, text="SCREEN CONTEXT", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg="#101B18"); self.v_title_lbl.pack(side=tk.LEFT)
-        self.v_copy_btn = tk.Button(v_head, text="COPY DETAILS", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD_BORDER, activebackground=COLOR_ACCENT_CYAN, activeforeground=COLOR_BG, relief=tk.FLAT, bd=0, padx=9, pady=4, cursor="hand2", command=self._copy_vision_details); self.v_copy_btn.pack(side=tk.RIGHT)
-        v_box = tk.Frame(self.vision_frame, bg="#101B18"); v_box.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 8))
-        self.v_scroll = tk.Scrollbar(v_box); self.v_scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        self.v_text = tk.Text(v_box, font=("Consolas", 9), bg="#101B18", fg="#DCE8E2", wrap=tk.WORD, yscrollcommand=self.v_scroll.set, relief=tk.FLAT, height=4, padx=8, pady=6)
-        self.v_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True); self.v_scroll.config(command=self.v_text.yview)
+        transcript = tk.Frame(self.dialogue_card, bg=COLOR_CARD)
+        transcript.pack(fill=tk.BOTH, expand=True, padx=22, pady=17)
+        label(transcript, "YOU", 8, COLOR_ACCENT_BLUE, "bold").pack(anchor="w")
+        self.user_label = label(
+            transcript, "Start with a question — for example, “What can you help me with?”",
+            10, COLOR_TEXT_MUTED, bg=COLOR_CARD, wraplength=720, justify=tk.LEFT, anchor="w"
+        )
+        self.user_label.pack(fill=tk.X, anchor="w", pady=(5, 18))
+        label(transcript, "MITRA", 8, COLOR_ACCENT_CYAN, "bold").pack(anchor="w")
+        self.mitra_label = label(
+            transcript, "Hello! I’m Mitra. Your assistant is online and ready to help.",
+            11, COLOR_TEXT_MAIN, bg=COLOR_CARD, wraplength=720, justify=tk.LEFT, anchor="w"
+        )
+        self.mitra_label.pack(fill=tk.BOTH, expand=True, anchor="w", pady=(5, 4))
 
-        dock = tk.Frame(center, bg=COLOR_CARD, highlightthickness=1, highlightbackground=COLOR_CARD_BORDER); dock.pack(fill=tk.X, pady=(0, 10))
-        self.input_entry = tk.Entry(dock, font=("Segoe UI", 11), bg=COLOR_CARD, fg=COLOR_TEXT_MAIN, insertbackground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0)
-        self.input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(15, 8), pady=15)
+        self.vision_frame = tk.Frame(self.dialogue_card, bg="#0D1728",
+                                     highlightthickness=1, highlightbackground="#2B405F")
+        v_head = tk.Frame(self.vision_frame, bg="#0D1728")
+        v_head.pack(fill=tk.X, padx=14, pady=(10, 6))
+        self.v_title_lbl = label(v_head, "SCREEN INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#0D1728")
+        self.v_title_lbl.pack(side=tk.LEFT)
+        self.v_copy_btn = action_button(self.vision_frame, "COPY DETAILS", self._copy_vision_details)
+        self.v_copy_btn.pack(side=tk.RIGHT, padx=12, pady=(0, 9))
+        v_box = tk.Frame(self.vision_frame, bg="#0D1728")
+        v_box.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 10))
+        self.v_scroll = tk.Scrollbar(v_box)
+        self.v_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.v_text = tk.Text(
+            v_box, font=("Consolas", 9), bg="#0D1728", fg="#DCE8F7",
+            insertbackground=COLOR_ACCENT_CYAN, wrap=tk.WORD,
+            yscrollcommand=self.v_scroll.set, relief=tk.FLAT, height=4, padx=10, pady=8
+        )
+        self.v_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.v_scroll.config(command=self.v_text.yview)
+
+        # Composer
+        composer = tk.Frame(center, bg=COLOR_CARD, highlightthickness=1,
+                            highlightbackground=COLOR_CARD_BORDER)
+        composer.pack(fill=tk.X, pady=(0, 10))
+        label(composer, "MESSAGE MITRA", 8, COLOR_TEXT_MUTED, "bold").pack(anchor="w", padx=17, pady=(11, 0))
+        composer_row = tk.Frame(composer, bg=COLOR_CARD)
+        composer_row.pack(fill=tk.X, padx=9, pady=(2, 9))
+        self.input_entry = tk.Entry(
+            composer_row, font=("Segoe UI", 11), bg="#0C1423", fg=COLOR_TEXT_MAIN,
+            insertbackground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0
+        )
+        self.input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(8, 10), pady=9, ipady=8)
         self.input_entry.bind("<Return>", lambda e: self._on_send_click())
-        send_btn = tk.Button(dock, text="SEND  ➤", font=("Segoe UI", 9, "bold"), fg=COLOR_BG, bg=COLOR_ACCENT_CYAN, activebackground=COLOR_ACCENT_BLUE, activeforeground=COLOR_BG, relief=tk.FLAT, bd=0, padx=16, pady=8, cursor="hand2", command=self._on_send_click)
-        send_btn.pack(side=tk.RIGHT, padx=9, pady=8)
+        send_btn = action_button(composer_row, "SEND  ➤", self._on_send_click, primary=True)
+        send_btn.pack(side=tk.RIGHT, padx=5, pady=5)
 
-        rail = tk.Frame(body, bg=COLOR_CARD, width=230, highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
-        rail.pack(side=tk.RIGHT, fill=tk.Y, padx=(14, 0)); rail.pack_propagate(False)
-        tk.Label(rail, text="WORKSPACE TOOLS", font=("Segoe UI", 8, "bold"), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD).pack(anchor="w", padx=15, pady=(19, 12))
-        tk.Label(rail, text="Quick actions", font=("Segoe UI", 12, "bold"), fg=COLOR_TEXT_MAIN, bg=COLOR_CARD).pack(anchor="w", padx=15, pady=(0, 8))
+        # Right rail
+        rail = tk.Frame(body, bg=COLOR_CARD, width=246,
+                        highlightthickness=1, highlightbackground=COLOR_CARD_BORDER)
+        rail.pack(side=tk.RIGHT, fill=tk.Y, padx=(16, 0))
+        rail.pack_propagate(False)
+        label(rail, "TOOLS & SHORTCUTS", 8, COLOR_TEXT_MUTED, "bold").pack(anchor="w", padx=17, pady=(22, 13))
+        label(rail, "Make a move.", 14, COLOR_TEXT_MAIN, "bold").pack(anchor="w", padx=17, pady=(0, 4))
+        label(rail, "Choose an action to get started.", 8, COLOR_TEXT_MUTED).pack(anchor="w", padx=17, pady=(0, 12))
+
         shortcuts = [
-            ("⌕  Analyze screen", "analyze what is on my screen"),
-            ("⌁  Debug an error", "analyze this error on my screen"),
-            ("▣  Take screenshot", "take a screenshot"),
-            ("◉  System status", "system status"),
-            ("ϟ  Battery status", "battery status"),
-            ("◷  Current time", "what is the time"),
-            ("⌘  Open YouTube", "open youtube"),
-            ("▤  Open Notepad", "open notepad"),
-            ("☼  Brightness 50%", "set brightness to 50%"),
-            ("◖  Volume 50%", "set volume to 50%"),
-            ("ಕ  ಕನ್ನಡ mode", "switch to kannada"),
+            ("⌕   Analyze screen", "analyze what is on my screen"),
+            ("⌁   Debug an error", "analyze this error on my screen"),
+            ("▣   Take screenshot", "take a screenshot"),
+            ("◉   System status", "system status"),
+            ("ϟ   Battery status", "battery status"),
+            ("◷   Current time", "what is the time"),
+            ("⌘   Open YouTube", "open youtube"),
+            ("▤   Open Notepad", "open notepad"),
+            ("☼   Brightness 50%", "set brightness to 50%"),
+            ("◖   Volume 50%", "set volume to 50%"),
+            ("ಕ   ಕನ್ನಡ mode", "switch to kannada"),
         ]
-        for label, command in shortcuts:
-            btn = tk.Button(rail, text=label, anchor="w", font=("Segoe UI", 9), fg=COLOR_TEXT_MAIN, bg="#17221F", activebackground="#243A32", activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0, padx=12, pady=9, cursor="hand2", command=lambda c=command: self._trigger_command(c))
-            btn.pack(fill=tk.X, padx=12, pady=3)
-        tk.Frame(rail, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=14, pady=14)
-        tk.Label(rail, text="TIP", font=("Segoe UI", 8, "bold"), fg=COLOR_ACCENT_CYAN, bg=COLOR_CARD).pack(anchor="w", padx=15)
-        tk.Label(rail, text="Press ESC or click the orb to interrupt Mitra’s speech.", font=("Segoe UI", 9), fg=COLOR_TEXT_MUTED, bg=COLOR_CARD, wraplength=190, justify=tk.LEFT).pack(anchor="w", padx=15, pady=(5, 14))
+        for text, command in shortcuts:
+            button = tk.Button(
+                rail, text=text, anchor="w", font=("Segoe UI", 9),
+                fg=COLOR_TEXT_MAIN, bg="#17243A", activebackground="#263957",
+                activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0,
+                padx=12, pady=10, cursor="hand2",
+                command=lambda query=command: self._trigger_command(query)
+            )
+            button.pack(fill=tk.X, padx=12, pady=3)
+
+        tk.Frame(rail, bg=COLOR_CARD_BORDER, height=1).pack(fill=tk.X, padx=15, pady=15)
+        label(rail, "QUICK TIP", 8, COLOR_ACCENT_CYAN, "bold").pack(anchor="w", padx=17)
+        label(rail, "Press ESC or select the orb to interrupt Mitra’s speech.",
+              8, COLOR_TEXT_MUTED, wraplength=205, justify=tk.LEFT).pack(anchor="w", padx=17, pady=(6, 14))
 
     def set_live_session_controller(self, controller_fn):
         """Registers a callable from main.py to toggle the live audio session."""
