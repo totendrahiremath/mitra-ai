@@ -4,16 +4,16 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
-# MITRA Aurora design system — midnight navy, cool glass surfaces, and luminous accents.
-COLOR_BG = "#080D18"
-COLOR_CARD = "#111A2B"
-COLOR_CARD_BORDER = "#25334B"
-COLOR_TEXT_MAIN = "#F4F7FF"
-COLOR_TEXT_MUTED = "#9AAAC4"
-COLOR_ACCENT_CYAN = "#66E3FF"
-COLOR_ACCENT_PURPLE = "#A78BFA"
-COLOR_ACCENT_PINK = "#FB8AB5"
-COLOR_ACCENT_BLUE = "#7AA8FF"
+# MITRA Emerald Chat design system — deep forest surfaces and vivid green accents.
+COLOR_BG = "#07140E"
+COLOR_CARD = "#0D2117"
+COLOR_CARD_BORDER = "#1D4932"
+COLOR_TEXT_MAIN = "#ECFDF3"
+COLOR_TEXT_MUTED = "#91B7A0"
+COLOR_ACCENT_CYAN = "#4ADE80"
+COLOR_ACCENT_PURPLE = "#22C55E"
+COLOR_ACCENT_PINK = "#86EFAC"
+COLOR_ACCENT_BLUE = "#A3E635"
 
 class SiriOrbCanvas(tk.Canvas):
     """
@@ -56,14 +56,14 @@ class SiriOrbCanvas(tk.Canvas):
 
             # Central pulsating listening core
             base_r = 40 + math.sin(f * 0.2) * 8
-            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#1B243B", outline=COLOR_ACCENT_CYAN, width=3)
+            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#123D28", outline=COLOR_ACCENT_CYAN, width=3)
             core_r = base_r * 0.65
             self.create_oval(cx - core_r, cy - core_r, cx + core_r, cy + core_r, fill=COLOR_ACCENT_CYAN, outline=COLOR_ACCENT_BLUE, width=2)
 
         elif self.state == "PROCESSING":
             # Planetary orbital rings spinning rapidly
             base_r = 42
-            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#1A1830", outline=COLOR_ACCENT_PURPLE, width=2)
+            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#123D28", outline=COLOR_ACCENT_PURPLE, width=2)
 
             for i in range(4):
                 angle = math.radians((f * 8 + i * 90) % 360)
@@ -79,7 +79,7 @@ class SiriOrbCanvas(tk.Canvas):
         elif self.state == "SPEAKING":
             # Audio-reactive Equalizer waves pulsating
             base_r = 42 + math.sin(f * 0.25) * 6
-            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#231733", outline=COLOR_ACCENT_PINK, width=2)
+            self.create_oval(cx - base_r, cy - base_r, cx + base_r, cy + base_r, fill="#123D28", outline=COLOR_ACCENT_PINK, width=2)
             self.create_oval(cx - base_r*0.6, cy - base_r*0.6, cx + base_r*0.6, cy + base_r*0.6, fill=COLOR_ACCENT_PURPLE, outline="")
 
             # Vertical sound wave bars
@@ -98,10 +98,10 @@ class SiriOrbCanvas(tk.Canvas):
             # IDLE / STANDBY: Smooth breathing orb with soft concentric glows
             breath = math.sin(f * 0.05)
             r3 = 58 + breath * 4
-            self.create_oval(cx - r3, cy - r3, cx + r3, cy + r3, outline="#1C233D", width=2)
+            self.create_oval(cx - r3, cy - r3, cx + r3, cy + r3, outline="#1D4932", width=2)
 
             r2 = 46 + breath * 3
-            self.create_oval(cx - r2, cy - r2, cx + r2, cy + r2, fill="#121829", outline=COLOR_ACCENT_BLUE, width=2)
+            self.create_oval(cx - r2, cy - r2, cx + r2, cy + r2, fill="#123D28", outline=COLOR_ACCENT_BLUE, width=2)
 
             r1 = 34 + breath * 2
             self.create_oval(cx - r1, cy - r1, cx + r1, cy + r1, fill=COLOR_ACCENT_PURPLE, outline=COLOR_ACCENT_CYAN, width=2)
@@ -157,12 +157,12 @@ class MitraSiriUI:
             )
 
         def action_button(parent, text, command, primary=False, **kwargs):
-            bg = COLOR_ACCENT_CYAN if primary else "#1A2740"
+            bg = COLOR_ACCENT_CYAN if primary else "#16452B"
             fg = "#07111D" if primary else COLOR_TEXT_MAIN
             return tk.Button(
                 parent, text=text, command=command,
                 font=("Segoe UI", 9, "bold"), fg=fg, bg=bg,
-                activebackground=COLOR_ACCENT_BLUE if primary else "#263957",
+                activebackground=COLOR_ACCENT_BLUE if primary else "#1D5A38",
                 activeforeground="#07111D" if primary else COLOR_ACCENT_CYAN,
                 relief=tk.FLAT, bd=0, padx=13, pady=9,
                 cursor="hand2", **kwargs
@@ -175,11 +175,11 @@ class MitraSiriUI:
 
         brand = tk.Frame(header, bg=COLOR_BG)
         brand.pack(side=tk.LEFT, fill=tk.Y)
-        mark = tk.Frame(brand, bg="#172A43", width=44, height=44,
-                        highlightthickness=1, highlightbackground="#35516F")
+        mark = tk.Frame(brand, bg="#123D28", width=44, height=44,
+                        highlightthickness=1, highlightbackground="#2E6B48")
         mark.pack(side=tk.LEFT, pady=8)
         mark.pack_propagate(False)
-        label(mark, "M", 22, COLOR_ACCENT_CYAN, "bold", bg="#172A43").place(relx=0.5, rely=0.5, anchor="center")
+        label(mark, "M", 22, COLOR_ACCENT_CYAN, "bold", bg="#123D28").place(relx=0.5, rely=0.5, anchor="center")
         brand_text = tk.Frame(brand, bg=COLOR_BG)
         brand_text.pack(side=tk.LEFT, padx=(12, 0), pady=9)
         label(brand_text, "MITRA", 18, COLOR_TEXT_MAIN, "bold", bg=COLOR_BG).pack(anchor="w")
@@ -187,7 +187,7 @@ class MitraSiriUI:
 
         actions = tk.Frame(header, bg=COLOR_BG)
         actions.pack(side=tk.RIGHT, fill=tk.Y)
-        self.status_badge = label(actions, "● STANDBY", 9, COLOR_ACCENT_CYAN, "bold", bg="#14243A", padx=13, pady=9)
+        self.status_badge = label(actions, "● STANDBY", 9, COLOR_ACCENT_CYAN, "bold", bg="#102D1D", padx=13, pady=9)
         self.status_badge.pack(side=tk.LEFT, padx=(0, 9), pady=12)
 
         self.live_btn = action_button(actions, "◉  START LIVE", self._on_toggle_live)
@@ -217,7 +217,7 @@ class MitraSiriUI:
             button = tk.Button(
                 sidebar, text=text, anchor="w",
                 font=("Segoe UI", 10, "bold" if active else "normal"),
-                fg=fg, bg=bg, activebackground="#223957",
+                fg=fg, bg=bg, activebackground="#1D5A38",
                 activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0,
                 padx=15, pady=12, cursor="hand2",
                 command=command or (lambda: None)
@@ -236,11 +236,11 @@ class MitraSiriUI:
         nav_item("＋   Import conversations", command=self._open_import_dialog)
         nav_item("◷   Recent activity", command=self._open_history_dialog)
 
-        identity = tk.Frame(sidebar, bg="#0D1626", highlightthickness=1, highlightbackground="#243650")
+        identity = tk.Frame(sidebar, bg="#081A11", highlightthickness=1, highlightbackground="#243650")
         identity.pack(side=tk.BOTTOM, fill=tk.X, padx=12, pady=13)
-        label(identity, "MITRA CORE", 9, COLOR_ACCENT_CYAN, "bold", bg="#0D1626").pack(anchor="w", padx=12, pady=(11, 3))
+        label(identity, "MITRA CORE", 9, COLOR_ACCENT_CYAN, "bold", bg="#081A11").pack(anchor="w", padx=12, pady=(11, 3))
         label(identity, "Local workspace  •  Private by design", 8, COLOR_TEXT_MUTED,
-              bg="#0D1626", wraplength=165, justify=tk.LEFT).pack(anchor="w", padx=12, pady=(0, 11))
+              bg="#081A11", wraplength=165, justify=tk.LEFT).pack(anchor="w", padx=12, pady=(0, 11))
 
         center = tk.Frame(body, bg=COLOR_BG)
         center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -251,15 +251,15 @@ class MitraSiriUI:
         label(welcome, "A calmer, smarter space to ask, create, and get things done.",
               10, COLOR_TEXT_MUTED, bg=COLOR_BG).pack(anchor="w", pady=(5, 0))
 
-        hero = tk.Frame(center, bg="#14243A", highlightthickness=1, highlightbackground="#304866")
+        hero = tk.Frame(center, bg="#102D1D", highlightthickness=1, highlightbackground="#304866")
         hero.pack(fill=tk.X, pady=(0, 15))
-        hero_copy = tk.Frame(hero, bg="#14243A")
+        hero_copy = tk.Frame(hero, bg="#102D1D")
         hero_copy.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=22, pady=19)
-        label(hero_copy, "MITRA INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#14243A").pack(anchor="w")
-        label(hero_copy, "Ready to think with you.", 17, COLOR_TEXT_MAIN, "bold", bg="#14243A").pack(anchor="w", pady=(7, 3))
+        label(hero_copy, "MITRA INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#102D1D").pack(anchor="w")
+        label(hero_copy, "Ready to think with you.", 17, COLOR_TEXT_MAIN, "bold", bg="#102D1D").pack(anchor="w", pady=(7, 3))
         label(hero_copy, "Type a question, use your voice, or choose a focused action.",
-              9, "#B2C1D8", bg="#14243A").pack(anchor="w")
-        self.orb = SiriOrbCanvas(hero, width=176, height=132, bg="#14243A")
+              9, "#B2C1D8", bg="#102D1D").pack(anchor="w")
+        self.orb = SiriOrbCanvas(hero, width=176, height=132, bg="#102D1D")
         self.orb.pack(side=tk.RIGHT, padx=24, pady=5)
         self.orb.bind("<Button-1>", lambda e: self._on_interrupt())
         self.root.bind("<Escape>", lambda e: self._on_interrupt())
@@ -279,30 +279,32 @@ class MitraSiriUI:
         label(transcript, "YOU", 8, COLOR_ACCENT_BLUE, "bold").pack(anchor="w")
         self.user_label = label(
             transcript, "Start with a question — for example, “What can you help me with?”",
-            10, COLOR_TEXT_MUTED, bg=COLOR_CARD, wraplength=720, justify=tk.LEFT, anchor="w"
+            10, COLOR_TEXT_MAIN, bg="#16452B", wraplength=650, justify=tk.LEFT,
+            anchor="w", padx=16, pady=12
         )
-        self.user_label.pack(fill=tk.X, anchor="w", pady=(5, 18))
+        self.user_label.pack(anchor="e", pady=(5, 18), padx=(100, 0))
         label(transcript, "MITRA", 8, COLOR_ACCENT_CYAN, "bold").pack(anchor="w")
         self.mitra_label = label(
             transcript, "Hello! I’m Mitra. Your assistant is online and ready to help.",
-            11, COLOR_TEXT_MAIN, bg=COLOR_CARD, wraplength=720, justify=tk.LEFT, anchor="w"
+            11, COLOR_TEXT_MAIN, bg="#102D1D", wraplength=680, justify=tk.LEFT,
+            anchor="w", padx=16, pady=12
         )
-        self.mitra_label.pack(fill=tk.BOTH, expand=True, anchor="w", pady=(5, 4))
+        self.mitra_label.pack(anchor="w", pady=(5, 4), padx=(0, 100))
 
-        self.vision_frame = tk.Frame(self.dialogue_card, bg="#0D1728",
-                                     highlightthickness=1, highlightbackground="#2B405F")
-        v_head = tk.Frame(self.vision_frame, bg="#0D1728")
+        self.vision_frame = tk.Frame(self.dialogue_card, bg="#081A11",
+                                     highlightthickness=1, highlightbackground="#24583A")
+        v_head = tk.Frame(self.vision_frame, bg="#081A11")
         v_head.pack(fill=tk.X, padx=14, pady=(10, 6))
-        self.v_title_lbl = label(v_head, "SCREEN INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#0D1728")
+        self.v_title_lbl = label(v_head, "SCREEN INTELLIGENCE", 8, COLOR_ACCENT_CYAN, "bold", bg="#081A11")
         self.v_title_lbl.pack(side=tk.LEFT)
         self.v_copy_btn = action_button(self.vision_frame, "COPY DETAILS", self._copy_vision_details)
         self.v_copy_btn.pack(side=tk.RIGHT, padx=12, pady=(0, 9))
-        v_box = tk.Frame(self.vision_frame, bg="#0D1728")
+        v_box = tk.Frame(self.vision_frame, bg="#081A11")
         v_box.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 10))
         self.v_scroll = tk.Scrollbar(v_box)
         self.v_scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.v_text = tk.Text(
-            v_box, font=("Consolas", 9), bg="#0D1728", fg="#DCE8F7",
+            v_box, font=("Consolas", 9), bg="#081A11", fg="#DCE8F7",
             insertbackground=COLOR_ACCENT_CYAN, wrap=tk.WORD,
             yscrollcommand=self.v_scroll.set, relief=tk.FLAT, height=4, padx=10, pady=8
         )
@@ -317,7 +319,7 @@ class MitraSiriUI:
         composer_row = tk.Frame(composer, bg=COLOR_CARD)
         composer_row.pack(fill=tk.X, padx=9, pady=(2, 9))
         self.input_entry = tk.Entry(
-            composer_row, font=("Segoe UI", 11), bg="#0C1423", fg=COLOR_TEXT_MAIN,
+            composer_row, font=("Segoe UI", 11), bg="#071A10", fg=COLOR_TEXT_MAIN,
             insertbackground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0
         )
         self.input_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(8, 10), pady=9, ipady=8)
@@ -350,7 +352,7 @@ class MitraSiriUI:
         for text, command in shortcuts:
             button = tk.Button(
                 rail, text=text, anchor="w", font=("Segoe UI", 9),
-                fg=COLOR_TEXT_MAIN, bg="#17243A", activebackground="#263957",
+                fg=COLOR_TEXT_MAIN, bg="#123D28", activebackground="#1D5A38",
                 activeforeground=COLOR_ACCENT_CYAN, relief=tk.FLAT, bd=0,
                 padx=12, pady=10, cursor="hand2",
                 command=lambda query=command: self._trigger_command(query)
