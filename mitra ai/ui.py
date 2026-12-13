@@ -21,7 +21,9 @@ class SiriOrbCanvas(tk.Canvas):
     with fluid breathing, ripple waves, orbital spin, and equalizer soundwaves.
     """
     def __init__(self, master, width=280, height=200, **kwargs):
-        super().__init__(master, width=width, height=height, bg=COLOR_BG, highlightthickness=0, **kwargs)
+        kwargs.setdefault("bg", COLOR_BG)
+        kwargs.setdefault("highlightthickness", 0)
+        super().__init__(master, width=width, height=height, **kwargs)
         self.width = width
         self.height = height
         self.cx = width // 2
