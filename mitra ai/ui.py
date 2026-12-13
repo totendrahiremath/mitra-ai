@@ -115,6 +115,65 @@ class SiriOrbCanvas(tk.Canvas):
         self.running = False
 
 
+class EmeraldChatBubble(tk.Frame):
+    """A dynamically sized chat bubble with a genuinely rounded emerald canvas shape."""
+    def __init__(self, master, text, bubble_bg, parent_bg, text_color, max_width=650):
+        super().__init__(master, bg=parent_bg)
+        self.bubble_bg = bubble_bg
+        self.parent_bg = parent_bg
+        self.text_color = text_color
+        self.max_width = max_width
+        self.message = text
+        self.canvas = tk.Canvas(
+            self, bg=parent_bg, highlightthickness=0, bd=0
+        )
+        self.canvas.pack(anchor="w")
+        self._render()
+
+    def config(self, cnf=None, **kwargs):
+        if "text" in kwargs:
+            self.message = kwargs.pop("text")
+        if "fg" in kwargs:
+            self.text_color = kwargs.pop("fg")
+        if "bg" in kwargs:
+            self.bubble_bg = kwargs.pop("bg")
+        if kwargs:
+            super().config(cnf, **kwargs)
+        self._render()
+
+    configure = config
+
+    def _render(self):
+        import tkinter.font as tkfont
+
+        self.canvas.delete("all")
+        font = tkfont.Font(family="Segoe UI", size=10)
+        lines = str(self.message).splitlines() or [""]
+        measured = max((font.measure(line) for line in lines), default=0)
+        width = min(self.max_width, max(190, measured + 42))
+        text_width = width - 38
+        text_id = self.canvas.create_text(
+            19, 13, anchor="nw", text=str(self.message),
+            width=text_width, font=font, fill=self.text_color, justify=tk.LEFT
+        )
+        bounds = self.canvas.bbox(text_id)
+        text_height = (bounds[3] - bounds[1]) if bounds else 20
+        height = max(48, text_height + 26)
+        radius = 16
+        points = [
+            radius, 0, width-radius, 0, width-5, 2, width, radius,
+            width, height-radius, width-2, height-5, width-radius, height,
+            radius, height, 5, height-2, 0, height-radius, 0, radius,
+            2, 5
+        ]
+        self.canvas.create_polygon(
+            points, smooth=True, splinesteps=18,
+            fill=self.bubble_bg, outline=self.bubble_bg
+        )
+        self.canvas.tag_raise(text_id)
+        self.canvas.configure(width=width, height=height)
+
+
 class MitraSiriUI:
     """
     Siri-style Desktop Interface for Mitra AI.
@@ -318,32 +377,22 @@ class MitraSiriUI:
         transcript.pack(fill=tk.BOTH, expand=True, padx=22, pady=18)
 
         label(transcript, "YOU", 8, "#9BE7B1", "bold", bg=panel).pack(anchor="e", padx=(0, 8))
-        user_bubble = tk.Frame(
-            transcript, bg="#14532D", highlightthickness=1, highlightbackground="#238447"
+        self.user_label = EmeraldChatBubble(
+            transcript,
+            "Start with a question — what would you like to do today?",
+            bubble_bg="#14532D", parent_bg=panel, text_color="#F0FDF4",
+            max_width=610
         )
-        user_bubble.pack(anchor="e", padx=(100, 4), pady=(5, 17))
-        self.user_label = tk.Label(
-            user_bubble,
-            text="Start with a question — what would you like to do today?",
-            font=("Segoe UI", 10), fg="#F0FDF4", bg="#14532D",
-            wraplength=610, justify=tk.LEFT, anchor="w",
-            padx=17, pady=12
-        )
-        self.user_label.pack()
+        self.user_label.pack(anchor="e", padx=(100, 4), pady=(5, 17))
 
         label(transcript, "MITRA", 8, green_bright, "bold", bg=panel).pack(anchor="w", padx=(8, 0))
-        mitra_bubble = tk.Frame(
-            transcript, bg="#102D1D", highlightthickness=1, highlightbackground="#1E5635"
+        self.mitra_label = EmeraldChatBubble(
+            transcript,
+            "Hello! I'm Mitra. Your assistant is online and ready to help.",
+            bubble_bg="#102D1D", parent_bg=panel, text_color=white,
+            max_width=650
         )
-        mitra_bubble.pack(anchor="w", padx=(4, 100), pady=(5, 8))
-        self.mitra_label = tk.Label(
-            mitra_bubble,
-            text="Hello! I'm Mitra. Your assistant is online and ready to help.",
-            font=("Segoe UI", 10), fg=white, bg="#102D1D",
-            wraplength=650, justify=tk.LEFT, anchor="w",
-            padx=17, pady=12
-        )
-        self.mitra_label.pack()
+        self.mitra_label.pack(anchor="w", padx=(4, 100), pady=(5, 8))
 
         # Optional screen-analysis card. It is shown only when analysis is returned.
         self.vision_frame = tk.Frame(
